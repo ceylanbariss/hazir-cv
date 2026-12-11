@@ -1325,110 +1325,110 @@ const removeBulletPoint = (section, expIndex, bulletIndex) => {
 
       const pageWidthPx = 794; 
       const pageHeightPx = Math.ceil(pageWidthPx * 1.414);
-      
-      const sections = Array.from(clone.querySelectorAll('.animate-in > div'));
-      const cloneRect = clone.getBoundingClientRect();
-      const cloneLinks = Array.from(clone.querySelectorAll('.pdf-link'));
-
-      sections.forEach((section, idx) => {
-          if(idx === 0 && section.classList.contains('flex')) return;
-
-          const rect = section.getBoundingClientRect();
-          const relativeTop = rect.top - cloneRect.top;
-          
-          const offsetOnPage = relativeTop % pageHeightPx;
-          
-          if (offsetOnPage > pageHeightPx * 0.95) {
-               const pushMargin = pageHeightPx - offsetOnPage + 40;
-               section.style.marginTop = `${pushMargin}px`;
-               return; 
-          }
-
-          const height = section.offsetHeight; 
-          const relativeBottom = relativeTop + height;
-          
-          const startPage = Math.floor(relativeTop / pageHeightPx);
-          const endPage = Math.floor(relativeBottom / pageHeightPx);
-          
-          if (startPage !== endPage) {
-              if (height < pageHeightPx * 0.25) {
-                  const pushMargin = (endPage * pageHeightPx) - relativeTop + 40;
-                  section.style.marginTop = `${pushMargin}px`;
-                  return;
-              }
-
-              const subItems = Array.from(section.querySelectorAll('.group\\/item'));
-              
-              if (subItems.length > 0) {
-                 const firstItem = subItems[0];
-                 const firstRect = firstItem.getBoundingClientRect();
-                 const firstItemTop = firstRect.top - cloneRect.top;
-                 const firstItemPage = Math.floor(firstItemTop / pageHeightPx);
-
-                 if (firstItemPage > startPage) {
-                     const pushMargin = (firstItemPage * pageHeightPx) - relativeTop + 40;
-                     section.style.marginTop = `${pushMargin}px`;
-                     return;
-                 }
-
-                 for (let j = 0; j < subItems.length; j++) {
-                    const item = subItems[j];
-                    const iRect = item.getBoundingClientRect();
-                    const iTop = iRect.top - cloneRect.top;
-                    const iBottom = iTop + item.offsetHeight;
-                    const iStartPage = Math.floor(iTop / pageHeightPx);
-                    const iEndPage = Math.floor(iBottom / pageHeightPx);
-                    
-                    if (iStartPage !== iEndPage) {
-                         const itemMargin = (iEndPage * pageHeightPx) - iTop + 40;
-                         item.style.marginTop = `${itemMargin}px`;
-                         break; 
-                    }
-                 }
-              } else {
-                  const marginTop = (endPage * pageHeightPx) - relativeTop + 40;
-                  section.style.marginTop = `${marginTop}px`;
-              }
-          }
-      });
-
-      const linkLocations = cloneLinks.map(link => {
-          const rect = link.getBoundingClientRect();
-          const url = link.getAttribute('data-url');
-          return {
-              x: rect.left - cloneRect.left, 
-              y: rect.top - cloneRect.top,   
-              w: rect.width,
-              h: rect.height,
-              url: url
-          };
-      });
 
       const pdf = new jsPDF('p', 'mm', 'a4');
       const pageWidthMm = pdf.internal.pageSize.getWidth();
       const pxToMm = pageWidthMm / pageWidthPx;
 
-      // 1. yol (varsayılan): yazılar PDF'e gerçek, görünür metin olarak yazılır; resimde yalnızca
-      // çizgiler, renkli alanlar ve fotoğraf kalır. Yazı tipi yüklenemez ya da ölçüm tutmazsa 2. yola düşülür.
+      // Sayfa sonuna denk gelen bölümleri sonraki sayfaya iter, bağlantıları ölçer, metni ölçer.
+      // Bunların hepsi html2canvas'ın resmi çektiği kopya belgede (iframe) yapılır: ana sayfadaki
+      // ölçüm ile resimdeki yerleşim birebir aynı olsun. (Ana sayfada ölçülünce 2. sayfada başlıklar
+      // ile yazılar birbirinden kayıyordu.)
+      let linkLocations = [];
       let vectorWords = null;
-      try {
-        const { words, vectorElements } = collectWords(clone);
-        if (words.some((w) => w.vector) && await registerFonts(pdf, words)) {
-          const bad = mismatchRatio(pdf, words, pxToMm);
-          if (bad <= 0.15) {
-            hideVectorText(clone, vectorElements);
-            vectorWords = words;
-          } else {
-            console.warn('PDF metni ölçümle uyuşmadı, resim + görünmez metin yöntemine geçiliyor', bad);
-          }
-        }
-      } catch (e) { console.warn('Gerçek metinli PDF hazırlanamadı', e); }
-
-      // 2. yol (yedek): resim + görünmez, seçilebilir metin katmanı.
       let textLines = [];
-      if (!vectorWords) {
-        try { textLines = collectTextLines(clone); } catch (e) { console.warn('Metin katmanı ölçülemedi', e); }
-      }
+      const prepareForCapture = async (root) => {
+        const cloneRect = root.getBoundingClientRect();
+        const sections = Array.from(root.querySelectorAll('.animate-in > div'));
+        const cloneLinks = Array.from(root.querySelectorAll('.pdf-link'));
+
+        sections.forEach((section, idx) => {
+            if(idx === 0 && section.classList.contains('flex')) return;
+
+            const rect = section.getBoundingClientRect();
+            const relativeTop = rect.top - cloneRect.top;
+        
+            const offsetOnPage = relativeTop % pageHeightPx;
+        
+            if (offsetOnPage > pageHeightPx * 0.95) {
+                 const pushMargin = pageHeightPx - offsetOnPage + 40;
+                 section.style.marginTop = `${pushMargin}px`;
+                 return; 
+            }
+
+            const height = section.offsetHeight; 
+            const relativeBottom = relativeTop + height;
+        
+            const startPage = Math.floor(relativeTop / pageHeightPx);
+            const endPage = Math.floor(relativeBottom / pageHeightPx);
+        
+            if (startPage !== endPage) {
+                if (height < pageHeightPx * 0.25) {
+                    const pushMargin = (endPage * pageHeightPx) - relativeTop + 40;
+                    section.style.marginTop = `${pushMargin}px`;
+                    return;
+                }
+
+                const subItems = Array.from(section.querySelectorAll('.group\\/item'));
+            
+                if (subItems.length > 0) {
+                   const firstItem = subItems[0];
+                   const firstRect = firstItem.getBoundingClientRect();
+                   const firstItemTop = firstRect.top - cloneRect.top;
+                   const firstItemPage = Math.floor(firstItemTop / pageHeightPx);
+
+                   if (firstItemPage > startPage) {
+                       const pushMargin = (firstItemPage * pageHeightPx) - relativeTop + 40;
+                       section.style.marginTop = `${pushMargin}px`;
+                       return;
+                   }
+
+                   for (let j = 0; j < subItems.length; j++) {
+                      const item = subItems[j];
+                      const iRect = item.getBoundingClientRect();
+                      const iTop = iRect.top - cloneRect.top;
+                      const iBottom = iTop + item.offsetHeight;
+                      const iStartPage = Math.floor(iTop / pageHeightPx);
+                      const iEndPage = Math.floor(iBottom / pageHeightPx);
+                  
+                      if (iStartPage !== iEndPage) {
+                           const itemMargin = (iEndPage * pageHeightPx) - iTop + 40;
+                           item.style.marginTop = `${itemMargin}px`;
+                           break; 
+                      }
+                   }
+                } else {
+                    const marginTop = (endPage * pageHeightPx) - relativeTop + 40;
+                    section.style.marginTop = `${marginTop}px`;
+                }
+            }
+        });
+
+        linkLocations = cloneLinks.map(link => {
+          const rect = link.getBoundingClientRect();
+          return { x: rect.left - cloneRect.left, y: rect.top - cloneRect.top, w: rect.width, h: rect.height, url: link.getAttribute('data-url') };
+        });
+
+        // 1. yol (varsayılan): yazılar PDF'e gerçek, görünür metin olarak yazılır; resimde yalnızca
+        // çizgiler, renkli alanlar ve fotoğraf kalır. Yazı tipi yüklenemez ya da ölçüm tutmazsa 2. yola düşülür.
+        try {
+          const { words, vectorElements } = collectWords(root);
+          if (words.some((w) => w.vector) && await registerFonts(pdf, words)) {
+            const bad = mismatchRatio(pdf, words, pxToMm);
+            if (bad <= 0.15) {
+              hideVectorText(root, vectorElements);
+              vectorWords = words;
+            } else {
+              console.warn('PDF metni ölçümle uyuşmadı, resim + görünmez metin yöntemine geçiliyor', bad);
+            }
+          }
+        } catch (e) { console.warn('Gerçek metinli PDF hazırlanamadı', e); }
+
+        // 2. yol (yedek): resim + görünmez, seçilebilir metin katmanı.
+        if (!vectorWords) {
+          try { textLines = collectTextLines(root); } catch (e) { console.warn('Metin katmanı ölçülemedi', e); }
+        }
+      };
 
       const canvas = await html2canvas(clone, { 
         scale: 3, 
@@ -1436,17 +1436,21 @@ const removeBulletPoint = (section, expIndex, bulletIndex) => {
         logging: false, 
         backgroundColor: "#ffffff", 
         windowWidth: 794, 
-        windowHeight: clone.scrollHeight, 
+        // İtilen bölümler kopyayı uzatır; pencere yüksekliği buna yer bıraksın.
+        windowHeight: clone.scrollHeight + pageHeightPx * 2, 
         imageTimeout: 0,
         // Sayfa açıkken site güncellenirse eski stil dosyası sunucudan kalkar ve PDF stilsiz çıkar.
         // Tarayıcıda zaten yüklü olan stilleri klona doğrudan kopyala.
-        onclone: (doc) => {
+        onclone: async (doc, root) => {
           const css = Array.from(document.styleSheets).map((sheet) => {
             try { return Array.from(sheet.cssRules).map((r) => r.cssText).join('\n'); } catch { return ''; }
           }).join('\n');
           const style = doc.createElement('style');
           style.textContent = css;
           doc.head.appendChild(style);
+          root.getBoundingClientRect();
+          try { await doc.fonts?.ready; } catch { /* yazı tipi beklenemezse devam */ }
+          await prepareForCapture(root);
         }
       });
       

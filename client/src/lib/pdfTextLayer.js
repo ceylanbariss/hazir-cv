@@ -17,9 +17,12 @@ async function loadFont() {
   return fontB64;
 }
 
+// Öğe kendi belgesinin (ör. PDF için açılan iframe) penceresiyle ölçülür.
+const styleOf = (el) => (el.ownerDocument?.defaultView || window).getComputedStyle(el);
+
 const hidden = (el) => {
   for (let e = el; e && e.nodeType === 1; e = e.parentElement) {
-    const s = getComputedStyle(e);
+    const s = styleOf(e);
     if (s.display === 'none' || s.visibility === 'hidden' || Number(s.opacity) === 0) return true;
   }
   return false;
@@ -31,13 +34,13 @@ const hidden = (el) => {
  */
 export function collectTextLines(root) {
   const rootRect = root.getBoundingClientRect();
-  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const walker = root.ownerDocument.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   const lines = [];
-  const range = document.createRange();
+  const range = root.ownerDocument.createRange();
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     const raw = node.nodeValue;
     if (!raw || !raw.trim() || hidden(node.parentElement)) continue;
-    const style = getComputedStyle(node.parentElement);
+    const style = styleOf(node.parentElement);
     const fontPx = parseFloat(style.fontSize) || 12;
     const upper = style.textTransform === 'uppercase';
     let line = null;
@@ -66,7 +69,7 @@ export function collectTextLines(root) {
     const first = nodeLines[0];
     let offset = first.h * 0.8;
     try {
-      const probe = document.createElement('span');
+      const probe = node.ownerDocument.createElement('span');
       probe.style.cssText = 'display:inline-block;width:0;height:0;padding:0;margin:0;border:0;vertical-align:baseline;';
       node.parentNode.insertBefore(probe, node);
       const base = probe.getBoundingClientRect().bottom - rootRect.top;
