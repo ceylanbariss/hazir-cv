@@ -1,3 +1,18 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* CV yazı tipleri: önizleme ve PDF aynı dosyalarla çizilir (bkz. scripts/build-cv-fonts.py).
+   Kerning ve bitişik harf kapalı: tarayıcıdaki kelime genişlikleri PDF'tekiyle birebir aynı olsun. */
+@font-face { font-family: 'HzCv Sans'; src: url('/fonts/cv/hzcv-sans-regular.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: 'HzCv Sans'; src: url('/fonts/cv/hzcv-sans-bold.woff2') format('woff2'); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: 'HzCv Sans'; src: url('/fonts/cv/hzcv-sans-italic.woff2') format('woff2'); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: 'HzCv Sans'; src: url('/fonts/cv/hzcv-sans-bolditalic.woff2') format('woff2'); font-weight: 700; font-style: italic; font-display: swap; }
+@font-face { font-family: 'HzCv Serif'; src: url('/fonts/cv/hzcv-serif-regular.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: 'HzCv Serif'; src: url('/fonts/cv/hzcv-serif-bold.woff2') format('woff2'); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: 'HzCv Serif'; src: url('/fonts/cv/hzcv-serif-italic.woff2') format('woff2'); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: 'HzCv Serif'; src: url('/fonts/cv/hzcv-serif-bolditalic.woff2') format('woff2'); font-weight: 700; font-style: italic; font-display: swap; }
+
+.hz-cv-sans, .hz-cv-serif { font-kerning: none; font-variant-ligatures: none; font-synthesis: none; }
+.hz-cv-sans { font-family: 'HzCv Sans', Arial, Helvetica, sans-serif; }
+.hz-cv-serif { font-family: 'HzCv Serif', 'Times New Roman', Times, serif; }

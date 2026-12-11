@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import ReactGA from 'react-ga4';
 import { collectTextLines, prepareTextLayer, drawTextLayerPage, calibrateTextLines } from './lib/pdfTextLayer.js';
+import { collectWords, hideVectorText, registerFonts, mismatchRatio, drawWordsPage } from './lib/pdfVectorText.js';
 import { bakeProfilePhoto } from './lib/pdfPhoto.js';
 import { tailorCv, interviewTurn, interviewReport as fetchInterviewReport, addItem as addItemApi, integrateGaps as integrateGapsApi, ocrJobPosting, warmUp } from './lib/api.js';
 import { claimRequirement, unclaimRequirement, interviewFocus } from './lib/analysis.js';
@@ -68,6 +69,7 @@ const ADJECTIVES_TO_PAIR = [
 
 const ConfettiParticle = ({ style }) => (
   <div 
+    data-pdf-ignore
     className="absolute w-2 h-2 rounded-sm animate-[confetti-fall_3s_ease-out_forwards]" 
     style={style} 
   />
@@ -526,8 +528,6 @@ const App = () => {
   useEffect(() => {
     const scripts = [
       { src: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js', id: 'pdfjs' },
-      { src: 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js', id: 'html2canvas' },
-      { src: 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', id: 'jspdf' }
     ];
 
     scripts.forEach(s => {
@@ -1275,8 +1275,19 @@ const removeBulletPoint = (section, expIndex, bulletIndex) => {
     if (!resumeRef.current) return;
     setIsDownloading(true);
     try {
+      // PDF kütüphaneleri paketle birlikte gelir (CDN'e bağımlı değil), yalnızca indirirken yüklenir.
+      const [{ default: html2canvas }, { jsPDF }] = await Promise.all([import('html2canvas'), import('jspdf')]);
+      // CV yazı tipleri yüklenmeden ölçüm yapılırsa PDF'teki yazı kayar.
+      try {
+        await Promise.all(['400 16px', '700 16px', 'italic 400 16px', 'italic 700 16px'].flatMap((f) => [
+          document.fonts.load(`${f} "HzCv Sans"`), document.fonts.load(`${f} "HzCv Serif"`),
+        ]));
+        await document.fonts.ready;
+      } catch { /* yazı tipi yüklenemezse eski yönteme düşülür */ }
       const resumeElement = resumeRef.current;
       const clone = resumeElement.cloneNode(true);
+      // Hazırlama bitince düşen konfeti CV'nin içinde; PDF'e girmesin.
+      clone.querySelectorAll('[data-pdf-ignore]').forEach((n) => n.remove());
       
       ReactGA.event({
         category: "Aksiyon",
@@ -1391,11 +1402,33 @@ const removeBulletPoint = (section, expIndex, bulletIndex) => {
           };
       });
 
-      // Seçilebilir metin katmanı için her satırın yerini görüntü alınmadan önce ölç.
-      let textLines = [];
-      try { textLines = collectTextLines(clone); } catch (e) { console.warn('Metin katmanı ölçülemedi', e); }
+      const pdf = new jsPDF('p', 'mm', 'a4');
+      const pageWidthMm = pdf.internal.pageSize.getWidth();
+      const pxToMm = pageWidthMm / pageWidthPx;
 
-      const canvas = await window.html2canvas(clone, { 
+      // 1. yol (varsayılan): yazılar PDF'e gerçek, görünür metin olarak yazılır; resimde yalnızca
+      // çizgiler, renkli alanlar ve fotoğraf kalır. Yazı tipi yüklenemez ya da ölçüm tutmazsa 2. yola düşülür.
+      let vectorWords = null;
+      try {
+        const { words, vectorElements } = collectWords(clone);
+        if (words.some((w) => w.vector) && await registerFonts(pdf, words)) {
+          const bad = mismatchRatio(pdf, words, pxToMm);
+          if (bad <= 0.15) {
+            hideVectorText(clone, vectorElements);
+            vectorWords = words;
+          } else {
+            console.warn('PDF metni ölçümle uyuşmadı, resim + görünmez metin yöntemine geçiliyor', bad);
+          }
+        }
+      } catch (e) { console.warn('Gerçek metinli PDF hazırlanamadı', e); }
+
+      // 2. yol (yedek): resim + görünmez, seçilebilir metin katmanı.
+      let textLines = [];
+      if (!vectorWords) {
+        try { textLines = collectTextLines(clone); } catch (e) { console.warn('Metin katmanı ölçülemedi', e); }
+      }
+
+      const canvas = await html2canvas(clone, { 
         scale: 3, 
         useCORS: true, 
         logging: false, 
@@ -1416,11 +1449,11 @@ const removeBulletPoint = (section, expIndex, bulletIndex) => {
       });
       
       document.body.removeChild(clone);
-      try { calibrateTextLines(textLines, canvas, 3); } catch (e) { console.warn('Metin katmanı hizalanamadı', e); }
+      if (!vectorWords) {
+        try { calibrateTextLines(textLines, canvas, 3); } catch (e) { console.warn('Metin katmanı hizalanamadı', e); }
+      }
       
       const imgData = canvas.toDataURL('image/png', 1.0);
-      const { jsPDF } = window.jspdf;
-      const pdf = new jsPDF('p', 'mm', 'a4');
 
       const labels = translations[cvLanguage];
       const activeSummary = narrativeVoice === 'first' ? (optimizedData.summary_v1 || optimizedData.summary) : (optimizedData.summary_v3 || optimizedData.summary);
@@ -1441,8 +1474,8 @@ const removeBulletPoint = (section, expIndex, bulletIndex) => {
           subject: encodeURIComponent(fullCvText)
       });
       
-      const layerReady = textLines.length > 0 && await prepareTextLayer(pdf);
-      if (!layerReady) {
+      const layerReady = !vectorWords && textLines.length > 0 && await prepareTextLayer(pdf);
+      if (!vectorWords && !layerReady) {
       // Yedek: yazı tipi yüklenemezse eski yöntem (görünmeyen küçük metin bloğu).
       pdf.setTextColor(255, 255, 255); 
       pdf.setFontSize(1);
@@ -1464,7 +1497,8 @@ const removeBulletPoint = (section, expIndex, bulletIndex) => {
         if (pageIndex > 0) pdf.addPage();
         
         pdf.addImage(imgData, 'PNG', 0, position, pdfPageWidth, imgHeight, undefined, 'FAST');
-        if (layerReady) drawTextLayerPage(pdf, textLines, { pxToMm: pdfScale, pageIndex, pageHeightMm: pdfPageHeight });
+        if (vectorWords) drawWordsPage(pdf, vectorWords, { pxToMm: pdfScale, pageIndex, pageHeightMm: pdfPageHeight });
+        else if (layerReady) drawTextLayerPage(pdf, textLines, { pxToMm: pdfScale, pageIndex, pageHeightMm: pdfPageHeight });
         
         linkLocations.forEach(link => {
             if (!link.url) return;
@@ -1583,7 +1617,7 @@ const removeBulletPoint = (section, expIndex, bulletIndex) => {
   };
 
   const getSectionTitleStyle = () => {
-    if (activeTemplate === 'classic') return "text-center border-b border-slate-300 pb-2 mb-3 font-serif tracking-widest text-[15px]";
+    if (activeTemplate === 'classic') return "text-center border-b border-slate-300 pb-2 mb-3 tracking-widest text-[15px]";
     if (activeTemplate === 'professional') return "w-32 flex-shrink-0 font-bold text-[15px] uppercase text-slate-800 pt-1";
     if (activeTemplate === 'elegant') return "text-center uppercase tracking-widest text-[15px] font-semibold mb-4 mt-2"; 
     if (activeTemplate === 'bold') return "uppercase font-bold text-[16px] border-b-2 border-gray-800 pb-2 mb-4 text-left"; 
@@ -2238,7 +2272,7 @@ const removeBulletPoint = (section, expIndex, bulletIndex) => {
                   <div 
                     id="resume-preview" 
                     ref={resumeRef}
-                    className={`absolute top-0 left-0 overflow-visible select-none origin-top-left ${activeTemplate === 'classic' || activeTemplate === 'bold' ? 'font-serif' : 'font-sans'}`} 
+                    className={`absolute top-0 left-0 overflow-visible select-none origin-top-left ${activeTemplate === 'classic' || activeTemplate === 'bold' ? 'hz-cv-serif' : 'hz-cv-sans'}`} 
                     style={{ 
                        width: '794px',
                        minWidth: '794px', 
