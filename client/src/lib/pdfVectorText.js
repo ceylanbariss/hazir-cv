@@ -11,6 +11,9 @@
 
 import { isCovered } from './cvFontCoverage.js';
 
+// Öğe kendi belgesinin (ör. PDF için açılan iframe) penceresiyle ölçülür.
+const styleOf = (el) => (el.ownerDocument?.defaultView || window).getComputedStyle(el);
+
 const FONT_DIR = '/fonts/cv/';
 const PDF_FAMILY = { sans: 'HzCvSans', serif: 'HzCvSerif' };
 const fontCache = new Map(); // dosya adı -> base64
@@ -41,7 +44,7 @@ export function parseColor(value) {
 
 const isHidden = (el) => {
   for (let e = el; e && e.nodeType === 1; e = e.parentElement) {
-    const s = getComputedStyle(e);
+    const s = styleOf(e);
     if (s.display === 'none' || s.visibility === 'hidden' || Number(s.opacity) === 0) return true;
   }
   return false;
@@ -50,7 +53,7 @@ const isHidden = (el) => {
 const opacityOf = (el, root) => {
   let o = 1;
   for (let e = el; e && e.nodeType === 1; e = e.parentElement) {
-    o *= Number(getComputedStyle(e).opacity);
+    o *= Number(styleOf(e).opacity);
     if (e === root) break;
   }
   return o;
@@ -63,17 +66,17 @@ const opacityOf = (el, root) => {
  */
 export function collectWords(root) {
   const rootRect = root.getBoundingClientRect();
-  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const walker = root.ownerDocument.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   const words = [];
   const vectorElements = new Set();
   const rasterElements = new Set();
-  const range = document.createRange();
+  const range = root.ownerDocument.createRange();
 
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     const raw = node.nodeValue;
     const el = node.parentElement;
     if (!raw || !raw.trim() || !el || isHidden(el)) continue;
-    const style = getComputedStyle(el);
+    const style = styleOf(el);
     const face = faceOf(style);
     const fontPx = parseFloat(style.fontSize) || 12;
     const upper = style.textTransform === 'uppercase';
@@ -119,7 +122,7 @@ export function collectWords(root) {
     const first = nodeWords[0];
     let offset = first.h * 0.8;
     try {
-      const probe = document.createElement('span');
+      const probe = node.ownerDocument.createElement('span');
       probe.style.cssText = 'display:inline-block;width:0;height:0;padding:0;margin:0;border:0;vertical-align:baseline;';
       node.parentNode.insertBefore(probe, node);
       const base = probe.getBoundingClientRect().bottom - rootRect.top;
@@ -156,7 +159,7 @@ export function collectWords(root) {
 export function hideVectorText(root, vectorElements) {
   const all = [root, ...root.querySelectorAll('*')];
   const pinned = all.map((el) => {
-    const s = getComputedStyle(el);
+    const s = styleOf(el);
     return [el, {
       color: s.color,
       borderTopColor: s.borderTopColor,
