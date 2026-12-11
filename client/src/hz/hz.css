@@ -544,3 +544,4 @@
 .hz-proof-list p { color: var(--soluk); font-size: 16px; line-height: 1.55; }
 .hz-proof > .hz-btn { justify-self: start; }
 @media (max-width: 760px) { .hz-proof-list { grid-template-columns: 1fr; } }
+.hz-doc section { display: grid; gap: 12px; }
