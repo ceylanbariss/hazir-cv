@@ -1,4 +1,4 @@
-// Açılış: kahraman → kaydırdıkça akan anlatım → iki yol (tek ilana CV ya da başvuru asistanı).
+// Açılış: kahraman → kaydırdıkça akan anlatım → "uydurmaz, doğrular" farkı → iki yol (tek ilana CV ya da başvuru asistanı).
 import React from 'react';
 import { navigate } from '../router.js';
 import { Shell, TopBar, Footer, CvSheetArt, EnvelopeArt } from '../hz/ui.jsx';
@@ -13,6 +13,33 @@ export default function Landing() {
       </TopBar>
       <main>
         <Scrolly />
+
+        <section className="hz-wrap hz-proof" aria-labelledby="fark-baslik">
+          <div className="hz-section-title">
+            <p className="hz-eyebrow">Hazır CV'yi farklı yapan</p>
+            <h2 id="fark-baslik" className="hz-display" style={{ fontSize: 'clamp(32px, 4.4vw, 52px)', maxWidth: '18ch' }}>Yapay zekâ uydurmaz, her cümleyi CV'ne karşı kontrol eder</h2>
+            <p className="hz-lead">Çoğu yapay zekâ CV aracı tek seferde bir puan verir ve fark ettirmeden başarı ekler. Hazır CV'de her puanın nedenini görürsün, CV'nde olmayan bir şey CV'ne giremez.</p>
+          </div>
+          <ol className="hz-proof-list">
+            <li>
+              <strong>Puanın nedenini görürsün</strong>
+              <p>İlandaki her madde CV'ndeki bir alıntıyla "karşılıyor", "kısmen" ya da "eksik" diye işaretlenir. Puanı yapay zekâ seçmez, kod hesaplar: zorunlu maddeler 3, tercih sebebi olanlar 1 puan değerindedir ve hangi maddeden kaç puan geldiği gösterilir.</p>
+            </li>
+            <li>
+              <strong>Alıntılar CV'nde aranır</strong>
+              <p>Kanıt olarak gösterilen her cümle CV metninde aranır. CV'nde bulunamayan bir alıntı kanıt sayılmaz ve o madde bir seviye düşürülür.</p>
+            </li>
+            <li>
+              <strong>Uydurma rakam geri alınır</strong>
+              <p>Yeniden yazılan her madde, dayandığı orijinal cümleyle birlikte tutulur. CV'nde olmayan bir rakam, şirket ya da yıl eklenmişse madde kendiliğinden eski hâline döner.</p>
+            </li>
+            <li>
+              <strong>Eksik beceriyi sen onaylarsın</strong>
+              <p>İlanda istenen ama CV'nde olmayan bir beceri, sen gerçekten sahip olduğunu onaylamadan eklenmez. Deneyim maddesi yalnızca senin yazdığın notlardan oluşturulur.</p>
+            </li>
+          </ol>
+          <button type="button" className="hz-btn" onClick={() => navigate('/cv')}>CV'ni ilana göre hazırla</button>
+        </section>
 
         <section className="hz-wrap">
           <div className="hz-section-title">
