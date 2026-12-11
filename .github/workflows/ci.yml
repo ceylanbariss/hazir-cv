@@ -72,11 +72,13 @@ jobs:
             sleep 1
           done
           echo "Sunucular açılmadı"; cat api.log preview.log; exit 1
-      - name: PDF export test
+      - name: Tarayıcı testleri (PDF, mobil düzen)
         working-directory: client
         env:
           CHROME_PATH: /usr/bin/google-chrome
-        run: node e2e/pdf-export.e2e.mjs
+        run: |
+          node e2e/pdf-export.e2e.mjs
+          node e2e/mobile-layout.e2e.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

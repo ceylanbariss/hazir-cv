@@ -12,6 +12,8 @@ import {
   Users, Terminal, AlertOctagon, ThumbsUp, ThumbsDown
 } from 'lucide-react';
 import ReactGA from 'react-ga4';
+import { navigate } from './router.js';
+import './hz/hz.css';
 import { collectTextLines, prepareTextLayer, drawTextLayerPage, calibrateTextLines } from './lib/pdfTextLayer.js';
 import { collectWords, hideVectorText, registerFonts, mismatchRatio, drawWordsPage } from './lib/pdfVectorText.js';
 import { bakeProfilePhoto } from './lib/pdfPhoto.js';
@@ -487,11 +489,11 @@ const App = () => {
   ];
 
   const colorPresets = [
-    { name: 'Arctic', hex: '#D3D1CE' },
-    { name: 'Slopes', hex: '#B3B7BA' },
-    { name: 'Apres Ski', hex: '#6C6D74' },
-    { name: 'Mountain', hex: '#262E36' },
-    { name: 'Midnight', hex: '#000000' }, 
+    { name: 'Açık gri', hex: '#D3D1CE' },
+    { name: 'Gri', hex: '#B3B7BA' },
+    { name: 'Füme', hex: '#6C6D74' },
+    { name: 'Antrasit', hex: '#262E36' },
+    { name: 'Siyah', hex: '#000000' },
   ];
 
   const fmtScore = (v) => (v === null || v === undefined ? '—' : `%${v}`);
@@ -1730,7 +1732,7 @@ const removeBulletPoint = (section, expIndex, bulletIndex) => {
 
   return (
     <>
-      <div className="min-h-screen lg:h-screen bg-slate-50 text-slate-900 font-sans p-2 md:p-6 lg:p-10" lang={cvLanguage}>
+      <div className="min-h-screen lg:h-screen bg-slate-50 text-slate-900 hz-tool p-2 md:p-6 lg:p-10" lang={cvLanguage}>
         
         <style>{`
           @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap');
@@ -1803,7 +1805,13 @@ const removeBulletPoint = (section, expIndex, bulletIndex) => {
           <div className="lg:col-span-5 space-y-4 lg:space-y-6 lg:h-full lg:overflow-y-auto pr-0 lg:pr-2 pb-10 lg:pb-20 scrollbar-thin scrollbar-thumb-black scrollbar-track-transparent">
             <div className="bg-white p-4 sm:p-6 rounded-2xl shadow-sm border border-slate-200">
               {/* LOGO ALANI */}
-              <div className="flex items-center gap-3 mb-6 lg:mb-8 select-none">
+              <div className="flex items-start justify-between gap-3 mb-6 lg:mb-8">
+              <a
+                href="/"
+                onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; e.preventDefault(); navigate('/'); }}
+                className="flex items-center gap-3 select-none no-underline"
+                aria-label="Hazır CV ana sayfa"
+              >
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
                   viewBox="0 0 24 24"
@@ -1841,6 +1849,14 @@ const removeBulletPoint = (section, expIndex, bulletIndex) => {
                     Profesyonel Kariyer Asistanı
                   </span>
                 </div>
+              </a>
+              <a
+                href="/"
+                onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; e.preventDefault(); navigate('/'); }}
+                className="shrink-0 mt-1 inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-600 hover:border-slate-800 hover:text-black transition-colors"
+              >
+                ← Ana sayfa
+              </a>
               </div>
               
               <div className="space-y-5 lg:space-y-6">
