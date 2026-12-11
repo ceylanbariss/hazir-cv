@@ -41,6 +41,7 @@ export function Footer() {
   return (
     <footer className="hz-wrap hz-foot">
       <span>Hazır CV ücretsizdir.</span>
+      <a href="/rehber/ats-uyumlu-cv" onClick={(e) => { e.preventDefault(); navigate('/rehber/ats-uyumlu-cv'); }}>ATS uyumlu CV rehberi</a>
       <a href="/gizlilik" onClick={(e) => { e.preventDefault(); navigate('/gizlilik'); }}>Gizlilik politikası</a>
       <a href="/kosullar" onClick={(e) => { e.preventDefault(); navigate('/kosullar'); }}>Kullanım koşulları</a>
     </footer>

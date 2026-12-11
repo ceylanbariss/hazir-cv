@@ -45,6 +45,49 @@ jobs:
       - run: npm ci
       - run: npm run build
 
+  client-e2e:
+    # CV aracında uçtan uca PDF testi: API mock modda, istemci üretim derlemesiyle, sistemdeki Chrome ile.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install
+        run: |
+          (cd server && npm ci)
+          (cd client && npm ci && npm install --no-save playwright-core@1.57.0)
+          command -v pdftotext || (sudo apt-get update && sudo apt-get install -y poppler-utils)
+      - name: Build client against local API
+        working-directory: client
+        env:
+          VITE_API_URL: http://localhost:5000
+        run: npm run build
+      - name: Start API (mock) and client preview
+        run: |
+          (cd server && LLM_PROVIDER=mock nohup node index.js > ../api.log 2>&1 &)
+          (cd client && nohup npx vite preview --port 5173 --strictPort > ../preview.log 2>&1 &)
+          for i in $(seq 1 60); do
+            curl -sf http://localhost:5000/api/v1/health > /dev/null && curl -sf http://localhost:5173/cv > /dev/null && exit 0
+            sleep 1
+          done
+          echo "Sunucular açılmadı"; cat api.log preview.log; exit 1
+      - name: Tarayıcı testleri (PDF, mobil düzen)
+        working-directory: client
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: |
+          node e2e/pdf-export.e2e.mjs
+          node e2e/mobile-layout.e2e.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: client-e2e-output
+          path: |
+            client/e2e/output/
+            api.log
+            preview.log
+
   live-eval:
     if: github.event_name == 'workflow_dispatch' && inputs.run_live_eval
     needs: api

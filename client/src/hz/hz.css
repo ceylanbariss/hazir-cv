@@ -533,3 +533,37 @@
 .hz-variant-row { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid var(--cizgi-acik); }
 .hz-variant-row strong { font-family: var(--f-ui); font-size: 15px; }
 .hz-chip-soft { background: #fff; border-color: var(--cizgi); font-size: 13px; }
+
+/* ---- Açılış: "uydurmaz, doğrular" ----------------------------------------- */
+.hz-proof { padding: clamp(40px, 7vw, 88px) 0 clamp(40px, 6vw, 72px); border-bottom: 1px solid var(--cizgi); display: grid; gap: 8px; }
+.hz-eyebrow { font-family: var(--f-ui); font-weight: 700; font-size: 14px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--onay); }
+.hz-proof-list { list-style: none; padding: 0; margin: 8px 0 28px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 clamp(24px, 4vw, 56px); counter-reset: p; }
+.hz-proof-list li { counter-increment: p; display: grid; grid-template-columns: 40px 1fr; column-gap: 14px; padding: 22px 0; border-top: 1px solid var(--cizgi); }
+.hz-proof-list li::before { content: counter(p); grid-row: span 2; width: 32px; height: 32px; border: 1.5px solid var(--murekkep); border-radius: 50%; display: grid; place-items: center; font-family: var(--f-ui); font-weight: 700; font-size: 15px; }
+.hz-proof-list strong { font-family: var(--f-ui); font-size: 18px; display: block; margin-bottom: 6px; }
+.hz-proof-list p { color: var(--soluk); font-size: 16px; line-height: 1.55; }
+.hz-proof > .hz-btn { justify-self: start; }
+@media (max-width: 760px) { .hz-proof-list { grid-template-columns: 1fr; } }
+.hz-doc section { display: grid; gap: 12px; }
+
+/* ---- Telefonda açılışın ilk ekranı ----------------------------------------------
+   Sahne ekran boyu kadar ama üst çubuğun altından başlıyor; metin sahnenin dibine
+   yaslandığı için iki düğmeden ikincisi ilk ekranın dışında kalıyordu. Metni üst çubuk
+   kadar yukarı alıyor, düğmeleri yan yana diziyor ve yazıları biraz küçültüyoruz. */
+@media (max-width: 820px) {
+  .px-hero { margin-bottom: 64px; gap: 14px; }
+}
+@media (max-width: 520px) {
+  .px-hero .hz-display { font-size: 31px; }
+  .px-hero .hz-lead { font-size: 15px; line-height: 1.45; }
+  .px-hero .hz-hero-cta { flex-wrap: nowrap; gap: 8px; margin-top: 2px; }
+  .px-hero .hz-hero-cta .hz-btn-lg { flex: 1 1 0; min-width: 0; min-height: 50px; padding: 6px 10px; font-size: 15px; line-height: 1.2; white-space: normal; text-align: center; }
+}
+@media (max-height: 600px) and (max-width: 520px) {
+  .px-hero .hz-lead { display: none; }
+}
+
+/* ---- CV aracı (/cv): sitenin geri kalanıyla aynı yazı tipi ------------------------
+   CV önizlemesi kendi yazı tipini (hz-cv-sans / hz-cv-serif) taşır, bundan etkilenmez. */
+.hz-tool { font-family: 'Adventor', 'Century Gothic', 'Avenir Next', sans-serif; }
+.hz-tool input, .hz-tool textarea, .hz-tool select { font-family: inherit; }
