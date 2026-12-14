@@ -1001,7 +1001,7 @@ const removeBulletPoint = (section, expIndex, bulletIndex) => {
 // --- YENİ EKLENEN: AKILLI & TOPLU CV'YE YEDİRME FONKSİYONU ---
   // --- YENİ EKLENEN: AKILLI & TOPLU CV'YE YEDİRME FONKSİYONU ---
   // Honest gap integration: the user must confirm they really have the selected
-  // qualifications; experience bullets are only written from the user's own notes.
+  // qualifications; every selected item is added (notes are optional, no invented numbers).
   const handleIntegrateBatchGaps = async () => {
     if (selectedGaps.length === 0 || !gapConfirmed) return;
     setIsIntegratingGaps(true);
@@ -2163,15 +2163,15 @@ const removeBulletPoint = (section, expIndex, bulletIndex) => {
                                 <div className="mt-4 p-3 bg-white rounded-lg border border-rose-200 space-y-3">
                                   <p className="text-[11px] text-slate-600 leading-relaxed">
                                     {cvLanguage === 'en'
-                                      ? 'We only add what is true. Tools and skills are added as skills. For experience items, briefly describe what you actually did — nothing is invented.'
-                                      : 'Sadece gerçek olanı ekleriz. Araç ve yetenekler "Yetenekler" bölümüne eklenir. Deneyim maddeleri için gerçekte ne yaptığınızı kısaca yazın — hiçbir şey uydurulmaz.'}
+                                      ? 'Selected items are added straight to your CV. Tools and skills go to Skills, experience items become bullets. Optional: add a short note to make the bullets more specific.'
+                                      : 'Seçtiğin maddeler doğrudan CV\'ne eklenir. Araç ve yetenekler "Yetenekler" bölümüne, deneyimler madde olarak eklenir. İstersen kısa bir not yaz, maddeler daha somut olsun (zorunlu değil).'}
                                   </p>
                                   <textarea
                                     value={gapNotes}
                                     onChange={(e) => setGapNotes(e.target.value)}
                                     rows={3}
                                     maxLength={3000}
-                                    placeholder={cvLanguage === 'en' ? 'e.g. In my internship I collected requirements from 3 customer teams…' : 'Örn: Stajımda 3 müşteri ekibiyle görüşerek gereksinimleri dokümante ettim…'}
+                                    placeholder={cvLanguage === 'en' ? '(Optional) e.g. In my internship I collected requirements from 3 customer teams…' : '(İsteğe bağlı) Örn: Stajımda 3 müşteri ekibiyle görüşerek gereksinimleri dokümante ettim…'}
                                     className="w-full p-2.5 text-xs border border-slate-200 rounded-lg focus:ring-2 focus:ring-black outline-none resize-none"
                                   />
                                   <label className="flex items-start gap-2 text-[11px] font-semibold text-slate-700 cursor-pointer">

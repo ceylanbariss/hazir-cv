@@ -254,8 +254,8 @@ const handlers = {
       items: gaps.map((g) => {
         const isSkill = g.split(/\s+/).length <= 3 || SKILLS.some((s) => hasTerm(g, s));
         if (isSkill) return { original_gap: g, targetSection: 'skills', skill_content: g.split(/\s+/).slice(0, 3).join(' '), exp_content_v1: '', exp_content_v3: '' };
-        if (notes && notes !== '(no notes)') return { original_gap: g, targetSection: 'experience', skill_content: '', exp_content_v1: notes.split('\n')[0], exp_content_v3: notes.split('\n')[0] };
-        return { original_gap: g, targetSection: 'skip', skill_content: '', exp_content_v1: '', exp_content_v3: '' };
+        const line = notes && notes !== '(no notes)' ? notes.split('\n')[0] : g;
+        return { original_gap: g, targetSection: 'experience', skill_content: '', exp_content_v1: line, exp_content_v3: line };
       }),
     });
   },

@@ -29,11 +29,11 @@ test('report returns rubric in fixed dimension order with deterministic score', 
   assert.equal(r.score, 75);
 });
 
-test('integrate-gaps never fabricates experience without user notes', async () => {
+test('integrate-gaps adds every confirmed gap, even without notes', async () => {
   const gaps = ['Docker', 'Müşteri ile doğrudan çalışarak gereksinim toplama deneyimi'];
   const noNotes = await integrateGaps(ctx(), { gaps, notes: '', lang: 'tr' });
-  assert.deepEqual(noNotes.items.map((i) => i.targetSection), ['skills']);
-  assert.deepEqual(noNotes.skipped, [gaps[1]]);
+  assert.deepEqual(noNotes.items.map((i) => i.targetSection), ['skills', 'experience']);
+  assert.deepEqual(noNotes.skipped, []);
   const withNotes = await integrateGaps(ctx(), { gaps, notes: 'Stajda müşteri toplantılarında gereksinimleri not aldım.', lang: 'tr' });
   assert.equal(withNotes.items.length, 2);
 });
