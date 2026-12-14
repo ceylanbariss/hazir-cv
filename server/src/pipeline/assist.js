@@ -16,24 +16,28 @@ export async function integrateGaps(ctx, { gaps, notes, lang }) {
   const out = await runTask(ctx, P.integrateGaps({ gaps, notes, lang }));
   const allowed = new Set(gaps);
   const items = [];
+  // Kullanıcı seçtiği maddelere sahip olduğunu onayladı: not yazmasa da hepsi eklenir.
+  // Yalnızca ilan maddesinde ya da notlarda olmayan sayılar (yıl, yüzde…) kabul edilmez.
+  const experienceItem = (gap, v1, v3) => ({ original_gap: gap, targetSection: 'experience', exp_content_v1: v1, exp_content_v3: v3 || v1 });
   for (const it of out.items) {
-    if (!allowed.has(it.original_gap) || it.targetSection === 'skip') continue;
+    if (!allowed.has(it.original_gap) || items.some((i) => i.original_gap === it.original_gap)) continue;
     if (it.targetSection === 'skills' && it.skill_content.trim()) {
       items.push({ original_gap: it.original_gap, targetSection: 'skills', skill_content: it.skill_content.trim().split(/\s+/).slice(0, 3).join(' ') });
-    }
-    if (it.targetSection === 'experience' && it.exp_content_v1.trim()) {
-      // Experience bullets must be backed by the user's own notes — including any numbers.
-      if (!notes || unsupportedNumbers(notes, it.exp_content_v1).length) continue;
-      items.push({
-        original_gap: it.original_gap,
-        targetSection: 'experience',
-        exp_content_v1: it.exp_content_v1.trim(),
-        exp_content_v3: (it.exp_content_v3 || it.exp_content_v1).trim(),
-      });
+    } else if (it.targetSection === 'experience' && it.exp_content_v1.trim()) {
+      const source = `${it.original_gap}\n${notes || ''}`;
+      if (unsupportedNumbers(source, `${it.exp_content_v1}\n${it.exp_content_v3 || ''}`).length) continue; // aşağıda ilan maddesinin kendisi eklenir
+      items.push(experienceItem(it.original_gap, it.exp_content_v1.trim(), (it.exp_content_v3 || '').trim()));
     }
   }
-  const skipped = gaps.filter((g) => !items.some((i) => i.original_gap === g));
-  return { items, skipped };
+  // Model bir maddeyi atladıysa ya da güvenilmez yazdıysa: seçilen ifadenin kendisini ekle.
+  for (const g of gaps) {
+    if (items.some((i) => i.original_gap === g)) continue;
+    const text = g.trim();
+    items.push(text.split(/\s+/).length <= 3 ? { original_gap: g, targetSection: 'skills', skill_content: text } : experienceItem(g, text, text));
+  }
+  const order = new Map(gaps.map((g, i) => [g, i]));
+  items.sort((a, b) => order.get(a.original_gap) - order.get(b.original_gap));
+  return { items, skipped: [] };
 }
 
 export async function ocr(ctx, { images }) {

@@ -9,7 +9,7 @@
 import * as S from './schemas.js';
 import { sanitizeForPrompt as clean } from '../pipeline/text.js';
 
-export const PROMPT_VERSION = '3.1.0';
+export const PROMPT_VERSION = '3.2.0';
 
 const langName = (lang) => (lang === 'en' ? 'English' : 'Turkish');
 
@@ -242,9 +242,9 @@ export function integrateGaps({ gaps, notes, lang }) {
 
 For each gap return one item (original_gap must be copied EXACTLY from the input list):
 - If it is a tool, technology, method or language: targetSection="skills", skill_content = a clean name of max 3 words (e.g. "5 yıl SAP FI deneyimi" -> "SAP FI").
-- If it describes work/experience AND <notes> contain concrete information about it: targetSection="experience", exp_content_v1 = one CV bullet in first-person voice built ONLY from the notes, exp_content_v3 = same in third-person/neutral voice.
-- If it is experience-type but the notes do not describe it: targetSection="skip" (we never fabricate experience).
-Never invent numbers, years, employers or results that are not in the notes. Unused fields must be "". Language: ${langName(lang)}.
+- If it describes work/experience: targetSection="experience", exp_content_v1 = one concise CV bullet in first-person voice, exp_content_v3 = same in third-person/neutral voice. If <notes> describe it, build the bullet from the notes; otherwise build it from the gap text itself (the candidate has confirmed it is true), as a plain competence statement.
+- Never return "skip": every selected gap must be added.
+Never invent numbers, years, employers, tools or results that are not in the gap text or the notes. Unused fields must be "". Language: ${langName(lang)}.
 ${GUARD}`,
     parts: [{ text: `<gaps>\n${JSON.stringify(gaps)}\n</gaps>\n\n${env('notes', notes || '(no notes)', 3000)}` }],
   };
