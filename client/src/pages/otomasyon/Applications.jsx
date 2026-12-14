@@ -156,8 +156,9 @@ const resultMessage = (r) =>
               : 'Tarama tamamlanamadı. Daha sonra tekrar dene.';
 
 // ---- Onay bekleyenler -----------------------------------------------------------
-function PendingItem({ app, gmailConnected, onChange, onConnect }) {
+function PendingItem({ app, gmailConnected, onChange, onConnect, skipped = false }) {
   const [edit, setEdit] = useState(false);
+  const [open, setOpen] = useState(!skipped);
   const [subject, setSubject] = useState(app.subject || '');
   const [letter, setLetter] = useState(app.cover_letter || '');
   const [busy, setBusy] = useState(null);
@@ -176,17 +177,24 @@ function PendingItem({ app, gmailConnected, onChange, onConnect }) {
     const { application } = await updateApplication(app.id, { status: 'skipped' });
     onChange(application, 'remove');
   });
-  const send = act('send', async () => {
-    if (edit) await updateApplication(app.id, { subject: subject.trim(), cover_letter: letter.trim() });
-    const { application } = await sendApplication(app.id);
+  // Atlanan bir ilanı onay bekleyenlere geri alır.
+  const restore = act('restore', async () => {
+    const { application } = await updateApplication(app.id, { status: 'pending_approval' });
     onChange(application, 'remove');
+  });
+  const send = act('send', async () => {
+    const patch = edit ? { subject: subject.trim(), cover_letter: letter.trim() } : {};
+    if (skipped) patch.status = 'pending_approval'; // atlanmış ilan önce yeniden onaya alınır
+    if (Object.keys(patch).length) await updateApplication(app.id, patch);
+    const { application } = await sendApplication(app.id);
+    onChange(application, skipped ? 'update' : 'remove');
   });
 
   return (
     <li className="hz-app">
       <div className="hz-app-head">
         <h3>{app.company}{app.position ? ` · ${app.position}` : ''}</h3>
-        <span className="hz-score" data-kind={app.kind} title="Uygunluk puanı">{app.score ?? '–'}</span>
+        {skipped ? <span className="hz-meta">Atlandı</span> : <span className="hz-score" data-kind={app.kind} title="Uygunluk puanı">{app.score ?? '–'}</span>}
         <p>
           {KIND[app.kind] || 'Başvuru'} · {app.recipient}
           {app.cv_label && <> · CV: {app.cv_label}</>}
@@ -195,6 +203,13 @@ function PendingItem({ app, gmailConnected, onChange, onConnect }) {
       <WorkTags mode={app.work_mode} city={app.city} />
       <SourceLink url={app.source_url} />
       {app.kind === 'job' && <TailorLink url={app.source_url} />}
+      {skipped && !open && (
+        <div className="hz-actions">
+          <button type="button" className="hz-btn hz-btn-sm" onClick={() => setOpen(true)}>Ön yazıyı gör ve tekrar gönder</button>
+          <span className="hz-meta">{fmt(app.created_at)}</span>
+        </div>
+      )}
+      {open && <>
       {app.reason && <p className="hz-reason">{app.reason}</p>}
       {edit ? (
         <div style={{ display: 'grid', gap: 10 }}>
@@ -219,9 +234,13 @@ function PendingItem({ app, gmailConnected, onChange, onConnect }) {
         ) : (
           <button type="button" className="hz-btn hz-btn-sm" disabled={!!busy} onClick={() => setEdit(true)}>Düzenle</button>
         )}
-        <button type="button" className="hz-link" disabled={!!busy} onClick={skip}>Atla</button>
+        {skipped
+          ? <button type="button" className="hz-link" disabled={!!busy} onClick={restore}>{busy === 'restore' ? 'Taşınıyor' : 'Onay bekleyenlere al'}</button>
+          : <button type="button" className="hz-link" disabled={!!busy} onClick={skip}>Atla</button>}
         <span className="hz-meta">{fmt(app.created_at)}</span>
       </div>
+      </>}
+      {!open && err && <p className="hz-notice" role="alert">{err}</p>}
     </li>
   );
 }
@@ -282,16 +301,32 @@ export function PendingView({ gmail, onConnect, onCountChange }) {
 }
 
 // ---- Başvurular ------------------------------------------------------------------
-export function SentView() {
+export function SentView({ gmail, onConnect }) {
   const [items, setItems] = useState(null);
   const [err, setErr] = useState(null);
+  const [filter, setFilter] = useState('all');
   useEffect(() => { listApplications('sent,skipped,replied,interview,rejected').then(({ items }) => setItems(items)).catch((e) => setErr(e.message)); }, []);
+  const onChange = (app, how) => setItems((list) => (how === 'remove' ? list.filter((a) => a.id !== app.id) : list.map((a) => (a.id === app.id ? { ...a, ...app } : a))));
   if (err) return <p className="hz-notice" role="alert" style={{ margin: '0 var(--pad-x) 26px' }}>{err}</p>;
   if (!items) return <Spinner />;
   if (!items.length) return <div className="hz-empty"><p>Henüz gönderilmiş başvuru yok. Onayladığın başvurular burada listelenecek.</p></div>;
+  const skippedCount = items.filter((a) => a.status === 'skipped').length;
+  const shown = filter === 'skipped' ? items.filter((a) => a.status === 'skipped') : filter === 'sent' ? items.filter((a) => a.status !== 'skipped') : items;
+  const FILTERS = [['all', `Tümü (${items.length})`], ['sent', `Gönderilenler (${items.length - skippedCount})`], ['skipped', `Atlananlar (${skippedCount})`]];
   return (
+    <>
+    {skippedCount > 0 && (
+      <div style={{ padding: '0 var(--pad-x) 14px', display: 'flex', gap: 8, flexWrap: 'wrap' }} role="group" aria-label="Başvuruları filtrele">
+        {FILTERS.map(([k, label]) => (
+          <button key={k} type="button" className={`hz-btn hz-btn-sm${filter === k ? ' hz-btn-posta' : ''}`} aria-pressed={filter === k} onClick={() => setFilter(k)}>{label}</button>
+        ))}
+      </div>
+    )}
+    {!shown.length && <div className="hz-empty"><p>Bu filtrede başvuru yok.</p></div>}
     <ul className="hz-apps">
-      {items.map((a) => (
+      {shown.map((a) => a.status === 'skipped' ? (
+        <PendingItem key={a.id} app={a} skipped gmailConnected={gmail?.connected} onChange={onChange} onConnect={onConnect} />
+      ) : (
         <li key={a.id} className="hz-app">
           <div className="hz-app-head">
             <h3>{a.company}{a.position ? ` · ${a.position}` : ''}</h3>
@@ -303,6 +338,7 @@ export function SentView() {
         </li>
       ))}
     </ul>
+    </>
   );
 }
 
