@@ -224,7 +224,7 @@ export function Panel({ profile, unread, setUnread, onSignOut, onStartSetup, inb
             <h1 id="panel-title" className="hz-h2 hz-panel-title">{TABS.find((t) => t[0] === tab)[1]}</h1>
             {tab === 'inbox' && (inbox ? <InboxList items={inbox} /> : <InboxView onRead={onRead} />)}
             {tab === 'today' && (profile.setup_step >= 6 ? <PendingView gmail={gmail} onConnect={onConnect} /> : <Later text="Kurulumu tamamladığında her gün hazırlanan başvurular burada onayını bekleyecek." />)}
-            {tab === 'applications' && <SentView />}
+            {tab === 'applications' && <SentView gmail={gmail} onConnect={onConnect} />}
             {tab === 'listings' && <ListingsView />}
             {tab === 'settings' && <SettingsView gmail={gmail} reloadGmail={reloadGmail} onConnect={onConnect} onEditSetup={onStartSetup} scanHour={profile.scan_hour ?? 9} dailySummary={profile.daily_summary} email={profile.email} />}
           </section>
